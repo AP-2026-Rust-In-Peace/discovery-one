@@ -1,31 +1,33 @@
+use std::collections::BTreeSet;
+
+use geometry::Map;
 use rurel::mdp::Agent;
 use rurel::mdp::State;
+use shared::Round;
+use shared::ShipId;
+
+use crate::agent::legal::ShipAction;
 
 #[derive(PartialEq, Eq, Hash, Clone)]
-struct ShipState {
-    x: i32,
-    y: i32,
-}
-
-#[derive(PartialEq, Eq, Hash, Clone)]
-struct MyAction {
-    dx: i32,
-    dy: i32,
+pub struct ShipState<'a, T: Map> {
+    my_id: ShipId,
+    round: Round,
+    map: &'a T,
+    //params: &'a Params,
+    known_sunk: &'a BTreeSet<ShipId>,
+    action: ShipAction,
 }
 
 impl State for ShipState {
-    type A = MyAction;
+    type A = ShipAction;
     fn reward(&self) -> f64 {
-        // Negative Euclidean distance
-        -((((10 - self.x).pow(2) + (10 - self.y).pow(2)) as f64).sqrt())
+        //compute_reward(self, view)
+        todo!()
     }
-    fn actions(&self) -> Vec<MyAction> {
-        vec![
-            MyAction { dx: 0, dy: -1 }, // up
-            MyAction { dx: 0, dy: 1 },  // down
-            MyAction { dx: -1, dy: 0 }, // left
-            MyAction { dx: 1, dy: 0 },  // right
-        ]
+
+    fn actions(&self) -> Vec<Self::A> {
+        //legal_actions(self, view)
+        todo!()
     }
 }
 
@@ -37,14 +39,8 @@ impl Agent<ShipState> for ShipAgent {
     fn current_state(&self) -> &ShipState {
         &self.state
     }
-    fn take_action(&mut self, action: &MyAction) -> () {
-        match action {
-            &MyAction { dx, dy } => {
-                self.state = ShipState {
-                    x: (((self.state.x + dx) % 21) + 21) % 21, // (x+dx) mod 21
-                    y: (((self.state.y + dy) % 21) + 21) % 21, // (y+dy) mod 21
-                }
-            }
-        }
+
+    fn take_action(&mut self, action: &ShipAction) -> () {
+        todo!()
     }
 }
