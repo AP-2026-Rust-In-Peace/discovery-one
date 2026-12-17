@@ -2,7 +2,7 @@ use geometry::Map;
 use messages::harness_prelude::ShipChannelManager;
 use shiptrait::ship_trait::ShipTrait;
 
-struct Ship<T: Map + Clone + PartialEq + Send> {
+pub struct Ship<T: Map + Clone + PartialEq + Send> {
     channel: ShipChannelManager<T>,
 }
 
