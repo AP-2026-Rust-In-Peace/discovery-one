@@ -4,6 +4,7 @@ use crate::phase::AgentPhase;
 
 pub mod agent;
 pub mod legal;
+pub mod reward;
 pub mod trained;
 pub mod training;
 

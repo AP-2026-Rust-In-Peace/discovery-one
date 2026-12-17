@@ -22,6 +22,7 @@ pub struct ShipState<'a, T: Map> {
     pub seen_islands: BTreeSet<IslandId>,
     pub clues: BTreeSet<Clue>,
     pub action: ShipAction,
+    pub moored_at: Option<IslandId>,
 }
 
 impl<T: Map> Clone for ShipState<'_, T> {
