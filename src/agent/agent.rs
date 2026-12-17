@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use geometry::Cell;
 use geometry::Map;
 use rurel::mdp::Agent;
 use rurel::mdp::State;
@@ -10,12 +11,12 @@ use crate::agent::legal::ShipAction;
 
 #[derive(PartialEq, Eq, Hash, Clone)]
 pub struct ShipState<'a, T: Map> {
-    my_id: ShipId,
-    round: Round,
-    map: &'a T,
-    //params: &'a Params,
-    known_sunk: &'a BTreeSet<ShipId>,
-    action: ShipAction,
+    pub my_position: Cell,
+    pub round: Round,
+    pub map: &'a T,
+    //pub params: &'a Params,
+    pub known_sunk: &'a BTreeSet<ShipId>,
+    pub action: ShipAction,
 }
 
 impl State for ShipState {
