@@ -2,9 +2,11 @@ use std::collections::BTreeSet;
 
 use geometry::{Cell, Direction, Map, Terrain, visible};
 use messages::harness_prelude::Action;
-use shared::{IslandId, Params, Round, Seed, ShipId};
+use shared::{IslandId, ShipId};
 use views::{ShipStatus, ShipView};
 use wind::wind_at;
+
+use crate::agent::agent::ShipState;
 
 const DIRECTIONS: [Direction; 6] = [
     Direction::East,
@@ -47,18 +49,8 @@ impl ShipAction {
     }
 }
 
-pub struct LegalContext<'a, T: Map> {
-    pub my_id: ShipId,
-    pub round: Round,
-    pub map: &'a T,
-    pub params: &'a Params,
-    pub weather_seed: Seed,
-    pub can_declare_here: bool,
-    pub known_sunk: &'a BTreeSet<ShipId>,
-}
-
 #[must_use]
-pub fn legal_actions<T: Map>(ctx: &LegalContext<'_, T>, view: &ShipView) -> Vec<ShipAction> {
+pub fn legal_actions<T: Map>(state: &ShipState<'_, T>, view: &ShipView) -> Vec<ShipAction> {
     let ShipStatus::Afloat {
         position,
         hull,
@@ -72,7 +64,7 @@ pub fn legal_actions<T: Map>(ctx: &LegalContext<'_, T>, view: &ShipView) -> Vec<
 
     let mut actions = Vec::new();
 
-    if ctx.can_declare_here {
+    if state.can_declare_here {
         actions.push(ShipAction::Declare);
     }
 
@@ -80,8 +72,8 @@ pub fn legal_actions<T: Map>(ctx: &LegalContext<'_, T>, view: &ShipView) -> Vec<
         actions.push(ShipAction::AskClue);
     }
 
-    let wind = wind_at(ctx.weather_seed, ctx.round);
-    let rock_damage = ctx.params.rock_damage();
+    let wind = wind_at(state.weather_seed, state.round);
+    let rock_damage = state.params.rock_damage();
 
     for dir in DIRECTIONS {
         // against the wind
@@ -91,7 +83,7 @@ pub fn legal_actions<T: Map>(ctx: &LegalContext<'_, T>, view: &ShipView) -> Vec<
 
         // outside archipelago
         let to = position.neighbour(dir);
-        let Some(terrain) = ctx.map.terrain(to) else {
+        let Some(terrain) = state.map.terrain(to) else {
             continue;
         };
 
@@ -108,7 +100,7 @@ pub fn legal_actions<T: Map>(ctx: &LegalContext<'_, T>, view: &ShipView) -> Vec<
         let occupied = view
             .ship_position
             .iter()
-            .any(|(id, pos)| id != ctx.my_id && *pos == Some(to));
+            .any(|(id, pos)| id != state.my_id && *pos == Some(to));
         if occupied {
             continue;
         }
@@ -120,7 +112,7 @@ pub fn legal_actions<T: Map>(ctx: &LegalContext<'_, T>, view: &ShipView) -> Vec<
     if !moored {
         let mut adjacent_islands = BTreeSet::<IslandId>::new();
         for neighbour in position.neighbours() {
-            if let Some(Terrain::Island(island_id)) = ctx.map.terrain(neighbour) {
+            if let Some(Terrain::Island(island_id)) = state.map.terrain(neighbour) {
                 adjacent_islands.insert(island_id);
             }
         }
@@ -131,14 +123,14 @@ pub fn legal_actions<T: Map>(ctx: &LegalContext<'_, T>, view: &ShipView) -> Vec<
 
     // can bombard a visible ship if it's not sunk
     for (target, maybe_pos) in view.ship_position.iter() {
-        if target == ctx.my_id || ctx.known_sunk.contains(&target) {
+        if target == state.my_id || state.known_sunk.contains(&target) {
             continue;
         }
         let Some(target_pos) = *maybe_pos else {
             continue;
         };
-        if position.distance(target_pos) <= ctx.params.bombard_range
-            && visible(ctx.map, position, target_pos, ctx.params.vision_range)
+        if position.distance(target_pos) <= state.params.bombard_range
+            && visible(state.map, position, target_pos, state.params.vision_range)
         {
             actions.push(ShipAction::Bombard(target));
         }
