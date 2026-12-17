@@ -15,7 +15,3 @@ impl<T: Map + Clone + PartialEq + Send> ShipTrait<T> for Ship<T> {
         todo!()
     }
 }
-
-fn main() {
-    println!("Hello, world!");
-}
