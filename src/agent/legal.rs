@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use geometry::{Direction, Map, Terrain, visible};
+use geometry::{Cell, Direction, Map, Terrain, visible};
 use messages::harness_prelude::Action;
 use shared::{IslandId, Params, Round, Seed, ShipId};
 use views::{ShipStatus, ShipView};
@@ -15,6 +15,38 @@ const DIRECTIONS: [Direction; 6] = [
     Direction::SouthEast,
 ];
 
+#[derive(Copy, Clone, PartialEq, Eq, Hash, Debug)]
+pub enum ShipAction {
+    Move(Direction),
+    Moor(IslandId),
+    AskClue,
+    Bombard(ShipId),
+    ProposeAlliance(ShipId),
+    AcceptAlliance(ShipId),
+    BreakAlliance,
+    Declare,
+    Hold,
+}
+
+impl ShipAction {
+    #[must_use]
+    pub fn into_protocol(self, current_pos: Cell) -> Action {
+        match self {
+            Self::Move(dir) => Action::Move {
+                to: current_pos.neighbour(dir),
+            },
+            Self::Moor(island) => Action::Moor { island },
+            Self::AskClue => Action::AskClue,
+            Self::Bombard(target) => Action::Bombard { target },
+            Self::ProposeAlliance(to) => Action::ProposeAlliance { to },
+            Self::AcceptAlliance(proposer) => Action::AcceptAlliance { proposer },
+            Self::BreakAlliance => Action::BreakAlliance,
+            Self::Declare => Action::Declare,
+            Self::Hold => Action::Hold,
+        }
+    }
+}
+
 pub struct LegalContext<'a, T: Map> {
     pub my_id: ShipId,
     pub round: Round,
@@ -26,7 +58,7 @@ pub struct LegalContext<'a, T: Map> {
 }
 
 #[must_use]
-pub fn legal_actions<T: Map>(ctx: &LegalContext<'_, T>, view: &ShipView) -> Vec<Action> {
+pub fn legal_actions<T: Map>(ctx: &LegalContext<'_, T>, view: &ShipView) -> Vec<ShipAction> {
     let ShipStatus::Afloat {
         position,
         hull,
@@ -41,11 +73,11 @@ pub fn legal_actions<T: Map>(ctx: &LegalContext<'_, T>, view: &ShipView) -> Vec<
     let mut actions = Vec::new();
 
     if ctx.can_declare_here {
-        actions.push(Action::Declare);
+        actions.push(ShipAction::Declare);
     }
 
     if moored {
-        actions.push(Action::AskClue);
+        actions.push(ShipAction::AskClue);
     }
 
     let wind = wind_at(ctx.weather_seed, ctx.round);
@@ -81,7 +113,7 @@ pub fn legal_actions<T: Map>(ctx: &LegalContext<'_, T>, view: &ShipView) -> Vec<
             continue;
         }
 
-        actions.push(Action::Move { to });
+        actions.push(ShipAction::Move(dir));
     }
 
     // can moor if there is an island
@@ -93,7 +125,7 @@ pub fn legal_actions<T: Map>(ctx: &LegalContext<'_, T>, view: &ShipView) -> Vec<
             }
         }
         for island in adjacent_islands {
-            actions.push(Action::Moor { island });
+            actions.push(ShipAction::Moor(island));
         }
     }
 
@@ -108,15 +140,15 @@ pub fn legal_actions<T: Map>(ctx: &LegalContext<'_, T>, view: &ShipView) -> Vec<
         if position.distance(target_pos) <= ctx.params.bombard_range
             && visible(ctx.map, position, target_pos, ctx.params.vision_range)
         {
-            actions.push(Action::Bombard { target });
+            actions.push(ShipAction::Bombard(target));
         }
     }
 
     // can break an alliance if allied with other ship
     if ally.is_some() {
-        actions.push(Action::BreakAlliance);
+        actions.push(ShipAction::BreakAlliance);
     }
 
-    actions.push(Action::Hold);
+    actions.push(ShipAction::Hold);
     actions
 }
