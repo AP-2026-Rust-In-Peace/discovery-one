@@ -27,7 +27,7 @@ pub fn compute_reward<T: Map>(ctx: &ShipState<T>) -> f64 {
         //TODO: check if we have the full clue of that island
         Action::Moor { island } => {
             if ctx.seen_islands.contains(&island) {
-                reward -= HIGH_REWARD; //TODO: should check fi the island has repair service.
+                reward -= HIGH_REWARD; //TODO: should check if the island has repair service.
             } else {
                 reward += MEDIUM_REWARD;
             }
