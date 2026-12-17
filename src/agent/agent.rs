@@ -40,6 +40,7 @@ impl<T: Map> Clone for ShipState<'_, T> {
             seen_islands: self.seen_islands.clone(),
             clues: self.clues.clone(),
             action: self.action,
+            moored_at: None,
         }
     }
 }
